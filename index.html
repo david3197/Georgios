@@ -286,8 +286,7 @@ addEventListener('popstate',()=>{
  if(V.st&&V.st.length){V.t=V.st.pop();V.q='';V.menu=0;draw(true)}
  else if(V.t!='home'){V.t='home';V.q='';draw(true)}
  else{if(Date.now()-(V.bx||0)<2000)return history.back();V.bx=Date.now();toast('اضغط رجوع تاني للخروج');history.pushState({},'')}});
-const famScr=()=>{loadFams();const L=famList();
- return `<div class=ob><h2>اسم الأسرة إيه؟</h2>${L.map(f=>`<div class="li fcard" data-a=fpick data-i="${esc(f.id)}">${f.photo?`<img class=pic src="${f.photo}">`:`<span class=fic>${esc([...f.name][0]||'?')}</span>`}<b>${esc(f.name)}</b><span class=pill>🔒 Password required</span></div>`).join('')}${famErr()}<p>أسرة تانية أو جديدة:</p><input id=fm placeholder="اسم الأسرة"><input id=fp type=password placeholder="باسورد الأسرة"><p>لو أسرة جديدة اختار ليها باسورد</p><p id=fst class=mut style="text-align:center;min-height:22px"></p><button class=btn data-a=fam>تمام</button></div>`};
+const famScr=()=>`<div class=ob><h2>اسم الأسرة إيه؟</h2><input id=fm placeholder="اسم الأسرة"><input id=fp type=password placeholder="باسورد الأسرة"><p id=fst class=mut style="text-align:center;min-height:22px"></p><button class=btn data-a=fopen>افتح</button><p style="margin-top:20px">معنديش أسرة؟</p><button class="btn pu" data-a=fam>أسرة جديدة</button></div>`;
 function syncMe(md){if(ADMS)return;const m=ME&&S.sv.find(x=>x.id==ME.id);if(m&&m.cls!=ME.cls){ME.cls=m.cls;localStorage.me=JSON.stringify(ME)}
  if(m&&!window._hb){window._hb=1;put('servants/'+ME.id,{seen:Date.now()})}
  if(ME&&!m&&md&&!md.fromCache&&!md.hasPendingWrites&&Date.now()-(ME.t||0)>30000){try{const M=JSON.parse(localStorage.mes||'{}');delete M[FAM];localStorage.mes=JSON.stringify(M)}catch(e){}localStorage.removeItem('me');localStorage.removeItem('fam');localStorage.removeItem('famn');sessionStorage.removeItem('vs');location.reload()}}
@@ -551,7 +550,7 @@ document.addEventListener('pointerup',rzEnd);document.addEventListener('pointerc
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.a=='aed'&&A.id)db.doc('fam/'+A.id+'/'+t.dataset.p).set({[t.dataset.f]:t.value.trim()},{merge:true}).then(()=>toast('Saved'))});
 document.addEventListener('keydown',e=>{if(e.key!='Enter'||e.shiftKey)return;const t=e.target;if(t.tagName=='TEXTAREA'||t.tagName=='BUTTON')return;const m=$('#m');
  if(m&&m.className=='on'){const ok=$('#mok');if(ok){e.preventDefault();ok.click()}return}
- const q=x=>document.querySelector(x),id=t.id;if(id=='fm'||id=='fp'){const b=q('[data-a=fam]');if(b){e.preventDefault();b.click()}}else if(id=='pw'){const b=q('[data-a=pw]');if(b){e.preventDefault();b.click()}}else if(t.tagName=='INPUT'&&(t.dataset.a=='txt'||t.dataset.a=='xed'))t.blur()});
+ const q=x=>document.querySelector(x),id=t.id;if(id=='fm'||id=='fp'){const b=q('[data-a=fopen]')||q('[data-a=fam]');if(b){e.preventDefault();b.click()}}else if(id=='pw'){const b=q('[data-a=pw]');if(b){e.preventDefault();b.click()}}else if(t.tagName=='INPUT'&&(t.dataset.a=='txt'||t.dataset.a=='xed'))t.blur()});
 const rsel=e=>{const tr=e.target.closest&&e.target.closest('tbody tr[data-id]');if(!tr||(e.target.closest&&e.target.closest('[data-a=hidecol]')))return;document.querySelectorAll('tr.rsel').forEach(x=>x.classList.remove('rsel'));tr.classList.add('rsel');V.rs=tr.dataset.id};
 document.addEventListener('click',rsel);document.addEventListener('focusin',rsel);
 let AUTHU=null,AUTHERR='';
@@ -723,6 +722,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');
    else{const ks=S.kids.filter(k=>k.cls==c).sort(ordk);if(L.length>ks.length)toast('Only '+ks.length+' children in this class, extra lines ignored');L.slice(0,ks.length).forEach((v,i)=>b.set(dref('kids/'+ks[i].id),{[f]:v},{merge:true}))}
    b.commit()})}
  if(d.a=='switch'){if(ADMS){sessionStorage.removeItem('adm');sessionStorage.removeItem('admok');return location.reload()}sessionStorage.removeItem('vs');try{const M=JSON.parse(localStorage.mes||'{}');delete M[FAM];localStorage.mes=JSON.stringify(M)}catch(e){}localStorage.removeItem('me');localStorage.removeItem('fam');return location.reload()}
+ if(d.a=='fopen'){const n=($('#fm').value||'').trim().replace(/\s+/g,' ');if(!n)return toast('اكتب اسم الأسرة');const p=$('#fp').value||'';if(p.length<8)return toast('الباسورد ٨ حروف على الأقل');const id=encodeURIComponent(norm(n));stat('بيدوّر على الأسرة…');return withTO(db.doc('fam/'+id).get()).then(r=>{if(!r.exists){stat('');return toast('مفيش أسرة بالاسم ده')}return enterFam(id,(r.data()||{}).name||n,p)}).catch(e=>{stat('');toast(errMsg(e))})}
  if(d.a=='fam'){const n=$('#fm').value.trim().replace(/\s+/g,' ');if(!n)return toast('اكتب اسم الأسرة');return enterFam(encodeURIComponent(norm(n)),n,$('#fp').value)}
  if(d.a=='fpick'){const f=famList().find(x=>x.id==d.i);if(!f)return;return modal('🔒 '+f.name,'<input id=fpw type=password placeholder="Family password">','Open',()=>{enterFam(f.id,f.name,$('#fpw').value)})}
  if(d.a=='kphoto'){const id=d.k;return pickImg(u=>put('kids/'+id,{photo:u}).catch(e=>toast(errMsg(e))))}
